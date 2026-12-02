@@ -132,7 +132,11 @@ fun HomeScreen(
         when (val state = uiState) {
             HomeUiState.Loading -> HomeSkeleton()
 
-            is HomeUiState.Error -> HomeError(onRetry = { viewModel.loadData() })
+            is HomeUiState.Error -> HomeError(
+                onRetry = { viewModel.loadData() },
+                onSettingsClick = onSettingsClick,
+                showSettings = profile?.isKids != true
+            )
 
             is HomeUiState.Success -> PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
@@ -591,28 +595,54 @@ fun SectionHeader(title: String, topPadding: Dp = 28.dp) {
 }
 
 @Composable
-private fun HomeError(onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = stringResource(R.string.st_could_not_catalog),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.home_check_connection),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onRetry, shape = ExpressiveShapes.medium) {
-            Text(stringResource(R.string.action_try_again))
+private fun HomeError(
+    onRetry: () -> Unit,
+    onSettingsClick: () -> Unit,
+    showSettings: Boolean
+) {
+    // Keep the app controls reachable even when every Home catalog request fails.
+    // Previously the Settings button lived only in HeroSection, which is not composed
+    // for the Error state, leaving users with no in-app route to Settings.
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (showSettings) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 8.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.cd_settings)
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = stringResource(R.string.st_could_not_catalog),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.home_check_connection),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Button(onClick = onRetry, shape = ExpressiveShapes.medium) {
+                Text(stringResource(R.string.action_try_again))
+            }
         }
     }
 }
